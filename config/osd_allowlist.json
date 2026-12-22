@@ -1,0 +1,4 @@
+{
+  "_comment": "OSD mask coverage allowlist (R-105). Cameras whose OSD layout is genuinely unresolved (e.g. a firmware that renders the OSD in a position we cannot yet derive) are listed here with a reason, so scripts/check_osd_coverage.py does not fail on them. Every entry MUST carry a reason. Cameras that simply lack a mask are NOT allowed here — derive one with scripts/derive_osd_masks.py instead. Keys are camera names (matching the <NAME>_IP prefixes in camera-creds.env); _comment/_usage keys are documentation and never match a camera. Currently no cameras are allowlisted: all 6 registered cameras have derived masks in config/osd_masks.json.",
+  "_usage": "Add an entry like \"OUTSIDE_X\": \"reason: <why the layout is unresolved>\" to exempt a camera from the coverage gate."
+}

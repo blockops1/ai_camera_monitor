@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+TEMPLATE: three placeholders, all replaced by
+scripts/render_camera_metrics_plist.sh (it does the sed + lint; it does
+NOT load the job):
+  <INSTALL_DIR>     -> absolute checkout path
+  <HOME>            -> $HOME (reolink-cli lives in ~/.local/bin)
+  <START_INTERVAL>  -> METRICS_INTERVAL_SECONDS from <repo>/.env (300 default)
+Manual render without the script:
+  sed -e "s|<INSTALL_DIR>|$HOME/farm-surveillance-v2|g" \
+      -e "s|<HOME>|$HOME|g" -e "s|<START_INTERVAL>|300|g" \
+      deploy/com.farm.camera-metrics.plist > ~/Library/LaunchAgents/com.farm.camera-metrics.plist
+  plutil -lint ~/Library/LaunchAgents/com.farm.camera-metrics.plist
+ACTIVATION IS OPERATOR-CHAIR: set METRICS_COLLECT_ENABLED=1 in
+<INSTALL_DIR>/.env, then
+  launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.farm.camera-metrics.plist
+The collector is a data-only surface: it writes data/camera_metrics.db
+and never sends Telegram. With METRICS_COLLECT_ENABLED unset/0 it exits
+0 immediately (safe to load before the env flag is set).
+-->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.farm.camera-metrics</string>
+    <key>Comment</key>
+    <string>Camera metrics collector (R-050a): 5-min samples into data/camera_metrics.db. See infra/camera_metrics_collector.py. Data-only; silent.</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string><INSTALL_DIR>/.venv/bin/python</string>
+        <string>-u</string>
+        <string><INSTALL_DIR>/infra/camera_metrics_collector.py</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string><INSTALL_DIR></string>
+    <key>StandardOutPath</key>
+    <string><INSTALL_DIR>/logs/camera-metrics-stdout.log</string>
+    <key>StandardErrorPath</key>
+    <string><INSTALL_DIR>/logs/camera-metrics-stderr.log</string>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string><INSTALL_DIR>/.venv/bin:<HOME>/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+        <key>PYTHONPATH</key>
+        <string><INSTALL_DIR></string>
+        <key>PYTHONUNBUFFERED</key>
+        <string>1</string>
+    </dict>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>StartInterval</key>
+    <integer><START_INTERVAL></integer>
+</dict>
+</plist>

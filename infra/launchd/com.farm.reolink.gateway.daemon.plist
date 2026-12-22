@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  TEMPLATE - render before install (US-018a policy: no literal home paths in repo).
+  Placeholders substituted at render time:
+    <HOME>      = $HOME           <USERNAME> = $(id -un)
+  Render + install (operator-chair, root domain required for cam routing):
+    sed -e "s|<HOME>|$HOME|g" -e "s|<USERNAME>|$(id -un)|g" \
+      infra/launchd/com.farm.reolink.gateway.daemon.plist > /tmp/gw.plist
+    plutil -lint /tmp/gw.plist
+    sudo cp /tmp/gw.plist /Library/LaunchDaemons/com.farm.reolink.gateway.daemon.plist
+    sudo chown root:wheel /Library/LaunchDaemons/com.farm.reolink.gateway.daemon.plist
+    sudo launchctl bootstrap system /Library/LaunchDaemons/com.farm.reolink.gateway.daemon.plist
+
+  WHY: gateway auto-started only at login (~/.config/user-session.d); a mid-session
+  death went unrestarted (38h outage 2026-11-06..08). Prior launchd attempt failed
+  ONLY as gui/$UID LaunchAgent (AGENTS.md:285, error 65 No route to host to cams);
+  root-domain LaunchDaemon verified 2026-11-08: 6-cam collector pass, zero err-65,
+  KeepAlive respawn proven by kill test (~30s). Process still runs as the operator
+  user (UserName), NOT root. Login-script path retired to
+  ~/.config/user-session.d/reolink-gateway.disabled.
+-->
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.farm.reolink.gateway.daemon</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string><HOME>/.local/bin/reolink-gateway</string>
+    <string>127.0.0.1:9000</string>
+  </array>
+  <key>UserName</key>
+  <string><USERNAME></string>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>KeepAlive</key>
+  <true/>
+  <key>ThrottleInterval</key>
+  <integer>30</integer>
+  <key>WorkingDirectory</key>
+  <string><HOME></string>
+  <key>StandardOutPath</key>
+  <string><HOME>/farm-harness/data/logs/reolink-gateway-launchd.log</string>
+  <key>StandardErrorPath</key>
+  <string><HOME>/farm-harness/data/logs/reolink-gateway-launchd.log</string>
+</dict>
+</plist>
